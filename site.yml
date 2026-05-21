@@ -1,0 +1,72 @@
+---
+- name: DevOps Environment Setup
+  hosts: local
+  become: yes
+  vars:
+    app_dir: /tmp/devops-app
+    log_dir: /tmp/devops-logs
+
+  tasks:
+    - name: Create application directory
+      file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: '0755'
+
+    - name: Create logs directory
+      file:
+        path: "{{ log_dir }}"
+        state: directory
+        mode: '0755'
+
+    - name: Install required packages
+      apt:
+        name:
+          - curl
+          - wget
+          - git
+          - htop
+        state: present
+        update_cache: yes
+
+    - name: Create app config file
+      copy:
+        content: |
+          APP_NAME=prasad-devops-app
+          APP_VERSION=1.0.0
+          APP_ENV=production
+          LOG_LEVEL=INFO
+          AUTHOR=Prasad Sonar
+        dest: "{{ app_dir }}/config.env"
+        mode: '0644'
+
+    - name: Create system health check script
+      copy:
+        content: |
+          #!/bin/bash
+          echo "=== System Health Check ==="
+          echo "CPU: $(top -bn1 | grep load | awk '{printf "%.2f%%\n", $(NF-2)}')"
+          echo "Memory: $(free -m | awk 'NR==2{printf "%sMB/%sMB (%.2f%%)\n", $3,$2,$3*100/$2}')"
+          echo "Disk: $(df -h / | awk 'NR==2{print $5}')"
+          echo "=========================="
+        dest: "{{ app_dir }}/health-check.sh"
+        mode: '0755'
+
+    - name: Generate deployment log
+      copy:
+        content: |
+          {{ ansible_date_time.iso8601 }} INFO Ansible deployment started
+          {{ ansible_date_time.iso8601 }} INFO Installing packages
+          {{ ansible_date_time.iso8601 }} INFO Creating directories
+          {{ ansible_date_time.iso8601 }} INFO Deployment completed successfully
+        dest: "{{ log_dir }}/deployment.log"
+
+    - name: Display deployment summary
+      debug:
+        msg:
+          - "✅ Deployment completed successfully!"
+          - "📁 App directory: {{ app_dir }}"
+          - "📋 Log directory: {{ log_dir }}"
+          - "🖥️  Host: {{ ansible_hostname }}"
+          - "🐧 OS: {{ ansible_distribution }} {{ ansible_distribution_version }}"
+          - "💾 Memory: {{ ansible_memtotal_mb }}MB"

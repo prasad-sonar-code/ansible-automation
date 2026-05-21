@@ -1,0 +1,37 @@
+---
+- name: Docker Container Management
+  hosts: local
+  become: yes
+
+  tasks:
+    - name: Check Docker is running
+      command: docker --version
+      register: docker_version
+
+    - name: Display Docker version
+      debug:
+        msg: "Docker version: {{ docker_version.stdout }}"
+
+    - name: Pull latest nginx image
+      command: docker pull nginx:alpine
+      register: pull_result
+
+    - name: Display pull result
+      debug:
+        msg: "{{ pull_result.stdout_lines }}"
+
+    - name: List all Docker images
+      command: docker images
+      register: images
+
+    - name: Show Docker images
+      debug:
+        msg: "{{ images.stdout_lines }}"
+
+    - name: Check running containers
+      command: docker ps
+      register: containers
+
+    - name: Show running containers
+      debug:
+        msg: "{{ containers.stdout_lines }}"
